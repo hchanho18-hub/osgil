@@ -294,7 +294,9 @@ const V={o:0,ca:'',ck:'0',cm:40,cr:null,st:''};
 const ROUTE_API='/api/route';
 const LINE_COLORS=[[/신분당/,'빨간색'],[/수인|분당/,'노란색'],[/경의|중앙/,'청록색'],[/공항/,'파란색'],[/1호선/,'남색'],[/2호선/,'초록색'],[/3호선/,'주황색'],[/4호선/,'하늘색'],[/5호선/,'보라색'],[/6호선/,'황토색'],[/7호선/,'올리브색'],[/8호선/,'분홍색'],[/9호선/,'금색']];
 const lineName=l=>String(l||'').replace(/^수도권\s*/,'').trim();
-const colorOf=l=>(LINE_COLORS.find(([re])=>re.test(l))||[])[1];
+const REGION_COLORS=[[/대구/,[[/1호선/,'빨간색'],[/2호선/,'초록색'],[/3호선/,'노란색']]],[/부산/,[[/1호선/,'주황색'],[/2호선/,'초록색'],[/3호선/,'갈색'],[/4호선/,'파란색']]],[/광주/,[[/1호선/,'초록색']]],[/대전/,[[/1호선/,'초록색']]]];
+const colorOf=l=>{const rg=REGION_COLORS.find(([re])=>re.test(l));if(rg)return (rg[1].find(([re])=>re.test(l))||[])[1];return (LINE_COLORS.find(([re])=>re.test(l))||[])[1]};
+const ro=w=>{const c=String(w).trim().slice(-1).charCodeAt(0)-0xAC00;if(c<0||c>11171)return '(으)로';const j=c%28;return j===0||j===8?'로':'으로'};
 function demoRoute(mode){
   if(mode==='1')return {demo:true,total:84,segs:[
     {type:'walk',min:12,dist:850},{type:'subway',min:40,stops:16,from:'수원',to:'△△',line:'수도권 1호선',next:'세류'},{type:'walk',min:4},
@@ -408,7 +410,7 @@ function toSteps(d){
     if(x.type==='inter'){out.push({t:`${x.from}에서 ${x.kind}${/[스차]$/.test(x.kind)?'를':'을'} 타세요`,d:`${wk}${x.to}에서 내리세요 (약 ${x.min}분). 표는 미리 예매하고, 출발 15분 전까지 도착하세요.`});prev=x;return}
     const ln=lineName(x.line),c=colorOf(ln);
     const yk=v=>/역$/.test(v)?v:v+'역';
-    if(x.type==='subway')out.push({t:`${yk(x.from)}에서 ${ln}${c?`(${c})`:''}${prev?'으로 갈아타세요':' 지하철을 타세요'}`,
+    if(x.type==='subway')out.push({t:`${yk(x.from)}에서 ${ln}${c?`(${c})`:''}${prev?ro(ln)+' 갈아타세요':' 지하철을 타세요'}`,
       d:`${wk}${x.next?yk(x.next)+' 방면 · ':''}${x.stops}정거장 뒤 ${yk(x.to)}에서 내리세요 (약 ${x.min}분)`});
     else out.push({t:`${x.from} 정류장에서 ${ln}번 버스${prev?'로 갈아타세요':'를 타세요'}`,
       d:`${wk}${x.stops}정거장 뒤 ${x.to} 정류장에서 내리세요 (약 ${x.min}분)`});
