@@ -342,7 +342,7 @@ async function interCity(paths,p,mode,od){
   const pt=async(s,end)=>{const x=end?s.endX:s.startX,y=end?s.endY:s.startY;if(x&&y)return {x,y};
     const g=await call('geocodePlace',interSfx(end?s.endName:s.startName,s.trafficType));if(!g)throw new Error((end?s.endName:s.startName)+' 위치를 찾지 못했어요.');return g};
   const local=async(a,b)=>{
-    const dm=distM(a,b);if(dm<700)return {total:Math.max(1,Math.round(dm/60)),segs:[{type:'walk',min:Math.max(1,Math.round(dm/60)),dist:dm}]};
+    const dm=distM(a,b);if(dm<700){const w=Math.max(1,Math.round(dm/60));return {total:Math.round(w*1.3),segs:[{type:'walk',min:w,dist:dm}],br:{ride:0,walk:Math.round(w*1.3),wait:0}}}
     let last=null;
     for(const m of mode==='0'?['0']:[mode,'0']){try{const r=odsayToRoute(await od(a,b,m),m);if(m!==mode)r.mixed=true;return r}catch(e){last=e;if(e.quota)throw e}}
     throw new Error('역·터미널까지 가는 길을 찾지 못했어요.'+(last?' ('+last.message+')':''));
@@ -359,8 +359,9 @@ async function interCity(paths,p,mode,od){
   if(!best)throw lastErr||new Error('기차역·터미널까지 가는 길을 찾지 못했어요.');
   const r2=await local(await pt(best.l,true),p.b);
   const mid=best.legs.map(x=>({type:'inter',kind:x.trafficType===4&&x.trainType===1?'KTX 기차':(INTER[x.trafficType]||'기차'),tt:x.trafficType,min:x.sectionTime,from:interSfx(x.startName,x.trafficType),to:interSfx(x.endName,x.trafficType)}));
-  const WAIT=15;
-  return {total:best.r1.total+r2.total+mid.reduce((t,x)=>t+(x.min||0),0)+WAIT*mid.length,segs:[...best.r1.segs,...mid,...r2.segs],inter:true,mixed:!!(best.r1.mixed||r2.mixed)};
+  const WAIT=15,iride=mid.reduce((t,x)=>t+(x.min||0),0),b1=best.r1.br||{ride:0,walk:0,wait:0},b2=r2.br||{ride:0,walk:0,wait:0};
+  return {total:best.r1.total+r2.total+iride+WAIT*mid.length,segs:[...best.r1.segs,...mid,...r2.segs],inter:true,mixed:!!(best.r1.mixed||r2.mixed),
+    br:{ride:b1.ride+b2.ride+iride,walk:b1.walk+b2.walk,wait:b1.wait+b2.wait+WAIT*mid.length}};
 }
 function odsayToRoute(j,mode){
   const path=j&&j.result&&j.result.path&&j.result.path[0];
@@ -378,25 +379,39 @@ function odsayToRoute(j,mode){
       line:s.trafficType===1?lane.name:lane.busNo,way:s.way||'',exitFrom:s.startExitNo||'',exitTo:s.endExitNo||'',
       next:(s.passStopList&&s.passStopList.stations&&s.passStopList.stations[1]&&s.passStopList.stations[1].stationName)||''};
   });
-  return {total:path.info.totalTime,segs};
+  return withTimes(segs,path.info.totalTime);
+}
+/* 실제 소요 시간: 타는 시간 + 걷는 시간(어르신 걸음 30% 여유) + 기다리는 시간(첫 탑승·갈아타기) */
+const WAIT_ON={subway:4,bus:7};
+function withTimes(segs,odTotal){
+  const rides=segs.filter(x=>x.type==='subway'||x.type==='bus');
+  const ride=rides.reduce((t,x)=>t+(x.min||0),0),walk=segs.filter(x=>x.type==='walk').reduce((t,x)=>t+(x.min||0),0);
+  const firstWait=rides.length?WAIT_ON[rides[0].type]:0;
+  const xferWait=Math.max(Math.max(0,(odTotal||0)-ride-walk),rides.slice(1).reduce((t,x)=>t+WAIT_ON[x.type],0));
+  const walkE=Math.round(walk*1.3);
+  return {total:ride+walkE+firstWait+xferWait,segs,br:{ride,walk:walkE,wait:firstWait+xferWait}};
 }
 function toSteps(d){
-  const out=[],sg=d.segs;let prev=null;
+  const out=[],sg=d.segs;let prev=null,pw=0;
   sg.forEach((x,k)=>{
     if(x.type==='walk'){
       const nx=sg[k+1];
-      if(k===0&&nx&&x.min>=2)out.push({t:`걸어서 ${nx.from}${nx.type==='bus'?' 정류장':nx.type==='inter'?'':/역$/.test(nx.from)?'':'역'}까지 가세요`,d:`약 ${x.min}분${x.dist?` · ${x.dist}m`:''}`});
-      if(k===sg.length-1&&prev)out.push({t:prev.type==='subway'&&prev.exitTo?`${/역$/.test(prev.to)?prev.to:prev.to+'역'} ${prev.exitTo}번 출구로 나오세요`:`내린 곳에서 걸어서 약 ${x.min}분`,
-        d:S.steps.length?'여기서부터는 아래 사진 안내를 보고 오세요.':`걸어서 약 ${x.min}분이면 도착해요.`});
+      if(k>0&&k<sg.length-1){pw+=x.min||0;return}
+      if(k===0&&nx&&x.min>=2)out.push({t:`걸어서 ${nx.from}${nx.type==='bus'?' 정류장':nx.type==='inter'?'':/역$/.test(nx.from)?'':'역'}까지 가세요`,d:`약 ${Math.round(x.min*1.3)}분${x.dist?` · ${x.dist}m`:''}`});
+      if(k===sg.length-1&&prev)out.push({t:prev.type==='subway'&&prev.exitTo?`${/역$/.test(prev.to)?prev.to:prev.to+'역'} ${prev.exitTo}번 출구로 나오세요`:`내린 곳에서 걸어서 약 ${Math.round(x.min*1.3)}분`,
+        d:S.steps.length?'여기서부터는 아래 사진 안내를 보고 오세요.':`걸어서 약 ${Math.round(x.min*1.3)}분이면 도착해요.`});
       return;
     }
-    if(x.type==='inter'){out.push({t:`${x.from}에서 ${x.kind}${/[스차]$/.test(x.kind)?'를':'을'} 타세요`,d:`${x.to}에서 내리세요 (약 ${x.min}분). 표는 미리 예매하고, 출발 15분 전까지 도착하세요.`});prev=x;return}
+    const pwm=Math.round(pw*1.3),ln0=x.type==='inter'?x.kind:x.type==='bus'?lineName(x.line)+'번 버스':lineName(x.line);pw=0;let wk='';
+    if(pwm>=3)out.push(x.type==='bus'?{t:`${x.from} 정류장까지 걸어가세요`,d:`약 ${pwm}분 · 정류장 이름이 맞는지 확인하세요`}:{t:`${ln0} 타는 곳까지 걸어가세요`,d:x.type==='inter'?`약 ${pwm}분 · 표에 적힌 타는 곳 번호를 전광판에서 확인하세요`:`약 ${pwm}분 · '${ln0}' 안내 표지판을 따라가세요`});
+    else if(pwm>=1)wk=`타는 곳까지 걸어서 약 ${pwm}분 · `;
+    if(x.type==='inter'){out.push({t:`${x.from}에서 ${x.kind}${/[스차]$/.test(x.kind)?'를':'을'} 타세요`,d:`${wk}${x.to}에서 내리세요 (약 ${x.min}분). 표는 미리 예매하고, 출발 15분 전까지 도착하세요.`});prev=x;return}
     const ln=lineName(x.line),c=colorOf(ln);
     const yk=v=>/역$/.test(v)?v:v+'역';
     if(x.type==='subway')out.push({t:`${yk(x.from)}에서 ${ln}${c?`(${c})`:''}${prev?'으로 갈아타세요':' 지하철을 타세요'}`,
-      d:`${x.next?yk(x.next)+' 방면 · ':''}${x.stops}정거장 뒤 ${yk(x.to)}에서 내리세요 (약 ${x.min}분)`});
+      d:`${wk}${x.next?yk(x.next)+' 방면 · ':''}${x.stops}정거장 뒤 ${yk(x.to)}에서 내리세요 (약 ${x.min}분)`});
     else out.push({t:`${x.from} 정류장에서 ${ln}번 버스${prev?'로 갈아타세요':'를 타세요'}`,
-      d:`${x.stops}정거장 뒤 ${x.to} 정류장에서 내리세요 (약 ${x.min}분)`});
+      d:`${wk}${x.stops}정거장 뒤 ${x.to} 정류장에서 내리세요 (약 ${x.min}분)`});
     prev=x;
   });
   return out;
@@ -411,7 +426,7 @@ async function runAuto(i){
     const d=await fetchRoute(o.a,o.k);
     o.r=toSteps(d);if(d.total)o.m=d.total;if(!o.n)o.n=o.a;
     renderLists();save();renderView();
-    st().textContent=d.demo?'예시 데이터입니다. 이 미리보기에서는 실제 경로를 조회할 수 없고, 경로 서버와 함께 올리면 실제 경로로 채워집니다. 문장은 바로 고칠 수 있어요.':`자동으로 만들었어요 · 약 ${o.m}분. ${matchMsg(d)} 문장을 눌러 고칠 수 있어요.`;
+    st().textContent=d.demo?'예시 데이터입니다. 이 미리보기에서는 실제 경로를 조회할 수 없고, 경로 서버와 함께 올리면 실제 경로로 채워집니다. 문장은 바로 고칠 수 있어요.':`자동으로 만들었어요 · 약 ${o.m}분${d.br?` (타는 시간 ${d.br.ride}분 · 걷는 시간 ${d.br.walk}분 · 기다리는 시간 ${d.br.wait}분)`:''}. ${matchMsg(d)} 문장을 눌러 고칠 수 있어요.`;
   }catch(e){st().textContent=e.message||'경로를 찾지 못했어요.'}
 }
 const save=()=>{if(solo)return;try{localStorage.setItem('osgil',JSON.stringify(S))}catch(e){}};
@@ -491,7 +506,8 @@ async function saveToSheet(){
     if(!S.cover&&(!S.og||S.ogKey!==ogKey)){btn.textContent='공유 이미지 만드는 중…';try{S.og=await call('uploadPhoto',await makeOgImage(),pin);S.ogKey=ogKey}catch(e){}}
     save();fillEditor();
     btn.textContent='저장하는 중…';
-    const r=await call('saveMeeting',JSON.stringify(S),LINK.id||'',LINK.key||'',pin);
+    let base=0;try{base=+localStorage.getItem('osgil-saved-at')||0}catch(e){}
+    const r=await call('saveMeeting',JSON.stringify(S),LINK.id||'',LINK.key||'',pin,base);
     LINK={id:r.id,key:r.key,url:r.url};try{localStorage.setItem('osgil-link',JSON.stringify(LINK));if(r.updated)localStorage.setItem('osgil-saved-at',String(r.updated))}catch(e){}
     $('#linkOut').innerHTML=`<button class="btn kakao" data-act="kshare">카카오톡으로 보내기</button><code id="linkTxt">${esc(r.url)}</code><button class="btn" data-act="copy">링크 복사</button><p class="note">내용을 고친 뒤 다시 저장하면 같은 링크의 내용이 바뀝니다. <button class="btn" data-act="newlink" style="min-height:36px;margin-left:6px">새 링크로 만들기</button></p>`;
   }catch(e){alertBox(e.message||'저장하지 못했어요.')}
@@ -555,7 +571,7 @@ function depHTML(){
   const o=origin();if(!o)return '';
   const dep=new Date(meet-(o.m+S.buf)*60000),now=new Date(),late=dep<now&&meet>now;
   const gcal=`https:\/\/calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('출발! '+(S.title||'모임'))}&dates=${dep.toISOString().replace(/[-:]|\.\d{3}/g,'')}/${meet.toISOString().replace(/[-:]|\.\d{3}/g,'')}&details=${encodeURIComponent((S.place||'')+' '+(S.addr||''))}&location=${encodeURIComponent(S.addr||'')}`;
-  return `<div class="dep" aria-live="polite"><small>${esc(o.n)}에서 출발하시면</small><strong class="${late?'late':''}">${late?'지금 바로 출발하세요':esc(fmtT(dep))+'에 출발'}</strong><small>${esc(fmtD(dep))} · 이동 약 ${o.m}분${S.buf?` + 여유 ${S.buf}분`:''}</small><a href="${gcal}" target="_blank" rel="noopener">출발 알림 캘린더에 넣기</a><button type="button" data-v="ics">휴대폰 캘린더 파일 받기</button></div>`;
+  return `<div class="dep" aria-live="polite"><small>${esc(o.n)}에서 출발하시면</small><strong class="${late?'late':''}">${late?'지금 바로 출발하세요':esc(fmtT(dep))+'에 출발'}</strong><small>${esc(fmtD(dep))} · 이동 약 ${o.m}분(걷기·기다림 포함)${S.buf?` + 여유 ${S.buf}분`:''}</small><a href="${gcal}" target="_blank" rel="noopener">출발 알림 캘린더에 넣기</a><button type="button" data-v="ics">휴대폰 캘린더 파일 받기</button></div>`;
 }
 function renderView(){
   document.documentElement.style.setProperty('--c',S.color);
