@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오시는 길</title>
+<meta property="og:title" content="오시는 길">
+<meta property="og:description" content="눌러서 길 안내를 보세요">
+<base target="_top">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 또박또박. 받는 화면은 어르신이 안경 없이도 읽을 크기
+   IDEA: 손으로 건네는 초대장 + 역 출구에서 현관까지 이어지는 표지판
+   PICTURE: 오른쪽 휴대폰 속 '받는 사람 화면'이 실시간으로 바뀌는 것 자체
+   COLOUR/TYPE: 만든 사람이 고른 테마색 하나 + 흰 바탕, Noto Sans KR 굵게
+   LAYOUT: 왼쪽 만들기 / 오른쪽 휴대폰 미리보기, 900px 아래는 탭 전환 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f0ea,#141417);--panel:light-dark(#ffffff,#1f1f24);--ink:light-dark(#1b1b1b,#f2f2f2);--sub:light-dark(#5a5a5a,#b0b0b6);--line:light-dark(#e3ded5,#34343c);--soft:light-dark(#f7f5f1,#26262c);--c:#e2572b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{margin:0;font-size:20px;font-weight:900;letter-spacing:-.02em}
+.top p{margin:0;color:var(--sub);font-size:14px;flex:1 1 260px}
+.tabs{display:none;gap:6px;width:100%}
+.tabs button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--soft);border-radius:10px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:clamp(20px,3vw,44px);max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.ed{display:grid;gap:18px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{margin:0 0 4px;font-size:18px;font-weight:800}
+.card .hint{margin:0 0 14px;color:var(--sub);font-size:14px}
+label.f{display:grid;gap:6px;margin-bottom:12px;font-weight:500;font-size:14px}
+input[type=text],input[type=tel],input[type=number],input[type=datetime-local],textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:16px}
+textarea{resize:vertical}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-bottom:14px}
+.icons button{aspect-ratio:1;border:2px solid var(--line);border-radius:14px;background:var(--soft);display:grid;place-items:center;padding:8px}
+.icons button svg{width:30px;height:30px}
+.icons button[aria-pressed=true]{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel))}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.cover{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cover img{width:96px;height:64px;object-fit:cover;border-radius:10px}
+.file,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;color:inherit}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+.btn.main{background:var(--c);border-color:var(--c);color:#fff}
+.btn.kakao{background:#FEE500;border-color:#FEE500;color:#191919}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:8px;margin-bottom:8px;align-items:center}
+.min{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.x{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:20px}
+.stepE{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--soft)}
+.stepE input,.stepE textarea{background:var(--panel)}
+.sh{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.sh b{width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center}
+.tools{display:flex;gap:4px}
+.tools button{width:40px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.ph{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.ph img{width:80px;height:56px;object-fit:cover;border-radius:8px}
+.ph button{min-height:44px;border:0;background:none;color:var(--sub);text-decoration:underline}
+.oc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--soft)}
+.oc input,.oc textarea{background:var(--panel)}
+.oc .row{margin-bottom:8px}
+.arow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+@media(max-width:560px){.arow{grid-template-columns:minmax(0,1fr)}}
+.oc .st{margin:8px 0 0}
+.seg{display:flex;gap:6px;margin:8px 0 0;flex-wrap:wrap}
+.seg button{flex:1 1 90px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#pinRow[hidden]{display:none}
+.rl{margin-top:10px;display:grid;gap:8px}
+.rr{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:8px;align-items:start}
+.rr>span{width:28px;height:28px;margin-top:8px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:13px;font-weight:800;display:grid;place-items:center}
+.rr div{display:grid;gap:4px}
+.rr input{font-weight:700}
+.out{display:grid;gap:10px}
+.out code{display:block;padding:12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13px;overflow-wrap:anywhere;max-height:120px;overflow:auto}
+.note{font-size:13px;color:var(--sub);margin:0}
+.pv{position:sticky;top:20px;align-self:start}
+.phone{border:10px solid #121214;border-radius:40px;height:min(820px,calc(100vh - 60px));overflow:auto;background:#fff;color:#1b1b1b;box-shadow:0 30px 60px -30px rgba(0,0,0,.45);color-scheme:light}
+.pvcap{text-align:center;color:var(--sub);font-size:13px;margin:10px 0 0}
+/* ---------- 받는 사람 화면 (항상 밝은 화면, 큰 글씨) ---------- */
+.v{--ink:#1b1b1b;--sub:#555;font-size:19px;line-height:1.6;background:#fff;color:#1b1b1b;min-height:100%;position:relative}
+.vh{background:var(--c);color:#fff;padding:28px 22px 30px;position:relative;overflow:hidden}
+.vh.has{padding-top:0}
+.vh .cv{display:block;width:calc(100% + 44px);margin:0 -22px 20px;aspect-ratio:16/10;object-fit:cover}
+.vh .ic{width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.18);display:grid;place-items:center;margin-bottom:16px}
+.vh .ic svg{width:46px;height:46px}
+.vh h1{margin:0;font-size:30px;line-height:1.2;font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.vh p{margin:10px 0 0;font-size:19px;opacity:.95}
+.vh::after{content:"";position:absolute;right:-40px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.1)}
+.when{margin:-14px 16px 0;position:relative;z-index:1;background:#fff;border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}
+.when .d{font-size:24px;font-weight:900;line-height:1.3}
+.when .pl{font-size:18px;color:#444;margin-top:4px}
+.when .cd{display:inline-block;margin-top:10px;font-size:15px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);padding:4px 10px;border-radius:99px}
+.vs{padding:26px 18px 6px}
+.vs h2{margin:0 0 12px;font-size:22px;font-weight:900}
+.ob{display:grid;gap:8px}
+.ob button{min-height:60px;text-align:left;padding:10px 16px;border-radius:14px;border:2px solid #ddd;background:#fff;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#1b1b1b}
+.ob button span{font-size:15px;color:#666;font-weight:500;white-space:nowrap}
+.ob button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 8%,#fff)}
+.cus{display:grid;gap:8px;margin-top:8px}
+.cus input,.cus select{min-height:52px;font-size:18px;border:2px solid #ddd;border-radius:12px;padding:8px 12px;background:#fff;color:#1b1b1b;width:100%}
+.vseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vseg button{min-height:52px;border-radius:12px;border:2px solid #ddd;background:#fff;color:#1b1b1b;font-size:16px;font-weight:800;padding:4px}
+.vseg button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
+.nf{padding:60px 24px;text-align:center;font-size:20px}
+.cus .find{min-height:56px;border-radius:12px;border:0;background:var(--c);color:#fff;font-size:18px;font-weight:800}
+.vnote{margin:0;font-size:15px;color:#666}
+.rt{margin-top:4px}
+.rt li{border-color:color-mix(in srgb,var(--c) 25%,#eee)}
+.vs h2.sub{margin-top:24px}
+.demo{display:inline-block;font-size:14px;font-weight:700;background:#fff3bf;color:#7a5b00;padding:2px 8px;border-radius:6px;margin-bottom:8px}
+.dep{margin-top:14px;border-radius:18px;background:#1b1b1b;color:#fff;padding:20px}
+.dep small{display:block;font-size:16px;opacity:.8}
+.dep strong{display:block;font-size:34px;line-height:1.2;font-weight:900;margin:4px 0}
+.dep .late{color:#ffb4a0}
+.dep a,.dep button{margin-top:12px;width:100%;min-height:52px;border-radius:12px;border:0;background:#fff;color:#1b1b1b;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.dep button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);margin-top:8px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{border:2px solid #eee;border-radius:18px;overflow:hidden}
+.steps img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.steps .st{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:16px}
+.steps .n{width:44px;height:44px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;font-size:22px;display:grid;place-items:center}
+.steps b{display:block;font-size:21px;line-height:1.35}
+.steps p{margin:4px 0 0;color:#444;font-size:18px}
+.acts{display:grid;gap:10px;padding:26px 18px 34px}
+.acts a,.acts button{min-height:64px;border-radius:16px;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;border:2px solid #ddd;background:#fff;color:#1b1b1b}
+.acts .taxi{background:#ffd43b;border-color:#ffd43b}
+.acts .call{background:var(--c);border-color:var(--c);color:#fff;flex-direction:column;gap:0;line-height:1.3}
+.acts .call small{font-size:15px;font-weight:500}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.maps a{font-size:17px;min-height:56px}
+.tx{position:absolute;inset:0;z-index:5;background:#111;color:#fff;padding:30px 22px;display:none;flex-direction:column;gap:18px;min-height:100%}
+.tx.on{display:flex}
+.tx small{font-size:18px;opacity:.75}
+.tx strong{font-size:clamp(30px,9vw,44px);line-height:1.3;font-weight:900;word-break:keep-all}
+.tx em{font-style:normal;font-size:24px;color:#ffd43b;font-weight:700}
+.tx button{margin-top:auto;min-height:64px;border-radius:16px;border:0;background:#fff;color:#111;font-size:20px;font-weight:800}
+.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+.gate[hidden]{display:none}
+.gate form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(380px,100%);display:grid;gap:12px}
+.gate h2{margin:0;font-size:20px}
+.gate input[type=password]{min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:16px}
+.solo .top,.solo .ed,.solo .tabs,.solo .pvcap{display:none}
+.solo .wrap{grid-template-columns:minmax(0,560px);justify-content:center;padding:0}
+.solo .phone{border:0;border-radius:0;height:auto;box-shadow:none;overflow:visible}
+.solo .pv{position:static}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.wrap[data-tab=ed] .pv,.wrap[data-tab=pv] .ed{display:none}.pv{position:static}.phone{height:auto;max-width:430px;margin:0 auto;overflow:visible}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 96px 44px}.phone{border-width:6px;border-radius:28px}}
+@media(prefers-reduced-motion:no-preference){.dep strong{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden><form id="gateForm"><h2>만드는 사람 확인</h2><p class="note">링크를 만들거나 고치려면 비밀번호가 필요합니다. 링크를 받으신 분은 받은 주소 그대로 열어 주세요.</p><input type="password" id="gatePin" autocomplete="current-password" aria-label="비밀번호"><label class="note"><input type="checkbox" id="gateKeep" checked> 이 기기에서 기억하기</label><button class="btn main" type="submit">확인</button><p class="note" id="gateMsg" aria-live="polite"></p></form></div>
+<header class="top">
+  <h1>오시는 길 링크</h1>
+  <p>사진과 단계로 길을 안내하는 링크를 만들어 보세요. 오른쪽 화면이 링크를 받은 사람이 보게 될 화면입니다.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="ed">만들기</button>
+    <button role="tab" aria-selected="false" data-tab="pv">받는 사람 화면</button>
+  </div>
+</header>
+
+<main class="wrap" id="wrap" data-tab="ed">
+  <div class="ed" id="ed">
+    <section class="card">
+      <h2>제목과 문구</h2>
+      <p class="hint">받는 사람이 링크를 열면 가장 먼저 보는 글입니다.</p>
+      <label class="f">타이틀<input type="text" id="title" data-k="title" maxlength="40"></label>
+      <label class="f">서브 문구<input type="text" id="sub" data-k="sub" maxlength="80"></label>
+    </section>
+
+    <section class="card">
+      <h2>꾸미기</h2>
+      <p class="hint">아이콘이나 대표 사진 중 하나를 쓰세요. 사진을 넣으면 사진이 먼저 보입니다.</p>
+      <div class="icons" id="icons" aria-label="모임 아이콘"></div>
+      <div class="sw" id="sw" aria-label="테마 색"></div>
+      <div class="cover" id="coverBox"></div>
+    </section>
+
+    <section class="card">
+      <h2>장소와 시간</h2>
+      <label class="f">장소 이름<input type="text" data-k="place" id="place" maxlength="40"></label>
+      <label class="f">주소 (택시 화면과 지도 검색에 쓰입니다)<input type="text" data-k="addr" id="addr" maxlength="100"></label>
+      <label class="f">모임 시간 (비워두면 시간 없이 길 안내만 보여줍니다)<input type="datetime-local" data-k="time" id="time"></label>
+      <label class="f">연락처 (막혔을 때 바로 전화)<input type="tel" data-k="phone" id="phone" maxlength="20"></label>
+    </section>
+
+    <section class="card">
+      <h2>출발지와 가는 길</h2>
+      <p class="hint">받는 사람의 출발 주소를 넣고 '자동으로 길 안내 만들기'를 누르면 버스·지하철 안내 문장과 걸리는 시간이 자동으로 채워집니다. 문장은 바로 고칠 수 있습니다. 목록에 없는 곳은 받는 사람이 직접 찾을 수 있습니다.</p>
+      <div id="origins"></div>
+      <button class="btn" data-act="oadd">+ 출발지 추가</button>
+      <label class="f" style="margin-top:14px">여유 시간
+        <span class="min"><input type="number" data-k="buf" id="buf" min="0" max="60" step="5" style="width:100px">분 일찍 출발하도록 안내</span></label>
+    </section>
+
+    <section class="card">
+      <h2>역에서부터 오는 길</h2>
+      <p class="hint">어르신이 가장 많이 헤매는 곳은 마지막 구간입니다. 출구, 꺾는 곳, 현관처럼 헷갈리는 지점마다 사진 한 장씩 넣어 주세요.</p>
+      <div id="steps"></div>
+      <button class="btn" data-act="sadd">+ 단계 추가</button>
+    </section>
+
+    <section class="card">
+      <h2>링크 만들기</h2>
+      <div class="out">
+        <label class="f" id="pinRow" hidden>만드는 사람 비밀번호 (설정해 둔 경우)<input type="text" id="pin" autocomplete="off"></label>
+        <button class="btn main" data-act="link" id="linkBtn">공유 링크 만들기</button>
+        <div id="linkOut"></div>
+        <p class="note" id="linkNote">이 미리보기에서는 내용을 링크 주소 안에 담기 때문에 사진이 링크에 들어가지 않습니다. 구글 앱스 스크립트로 올리면 사진은 드라이브에, 내용은 시트에 저장되어 사진까지 함께 보입니다.</p>
+      </div>
+    </section>
+  </div>
+
+  <aside class="pv" aria-label="받는 사람 화면 미리보기">
+    <div class="phone"><div class="v" id="view"></div></div>
+    <p class="pvcap">받는 사람 화면 · 입력하는 대로 바로 바뀝니다</p>
+  </aside>
+</main>
+
+<p id="boot" style="text-align:center;padding:60px 20px;font-size:20px;color:#666">길 안내를 불러오는 중…</p>
+<script type="text/plain" id="app">
+{
+const ICONS={
+ home:'<path d="M8 22 24 9l16 13v17a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z"/><path d="M19 41V29h10v12"/>',
+ meal:'<path d="M14 7v12a4 4 0 0 0 8 0V7M18 7v34M34 41V7c-4 3-6 8-6 15h6"/>',
+ cake:'<path d="M9 41h30V25H9zM9 31c4 3 6 3 10 0s6-3 10 0 6 3 10 0M16 25v-6M24 25v-6M32 25v-6M16 14v-2M24 14v-2M32 14v-2"/>',
+ coffee:'<path d="M9 18h24v11a10 10 0 0 1-10 10h-4A10 10 0 0 1 9 29zM33 21h3a5 5 0 0 1 0 10h-3M17 6c-2 3 2 4 0 7M24 6c-2 3 2 4 0 7"/>',
+ beer:'<path d="M12 15h20v23a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3zM32 20h4a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-4M18 22v12M26 22v12M12 15a5 5 0 0 1 6-6 6 6 0 0 1 10 1 4 4 0 0 1 4 5"/>',
+ flower:'<circle cx="24" cy="11" r="5"/><circle cx="31" cy="18" r="5"/><circle cx="24" cy="25" r="5"/><circle cx="17" cy="18" r="5"/><path d="M24 30v12M24 38c-3-4-7-5-10-4M24 36c3-4 7-5 10-4"/>',
+ heart:'<path d="M24 40S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 22-17 22z"/>',
+ people:'<circle cx="17" cy="16" r="6"/><circle cx="33" cy="18" r="5"/><path d="M6 40c0-7 5-12 11-12s11 5 11 12M29 40c0-5 3-9 7-9s7 4 7 9"/>',
+ pin:'<path d="M24 43s13-12 13-23a13 13 0 0 0-26 0c0 11 13 23 13 23z"/><circle cx="24" cy="20" r="5"/>'
+};
+const ICON_NAMES={home:'집',meal:'식사',cake:'생일',coffee:'카페',beer:'술자리',flower:'경조사',heart:'기념일',people:'모임',pin:'장소'};
+const COLORS=['#e2572b','#d6336c','#2f6fd6','#1f8a5b','#b5651d','#3a3a3a'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=k=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||ICONS.pin}</svg>`;
+const p2=n=>String(n).padStart(2,'0');
+const toLocal=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const nextSat=()=>{const d=new Date();d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));d.setHours(12,0,0,0);return toLocal(d)};
+const fmtT=d=>{const h=d.getHours(),m=d.getMinutes();const ap=h===12?'낮':h<12?'오전':'오후';return `${ap} ${h%12||12}시${m?' '+m+'분':''}`};
+const fmtD=d=>`${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`;
+const isImg=s=>typeof s==='string'&&(/^data:image\/(jpeg|png|webp);base64,/.test(s)||/^https:\/\/(lh3\.googleusercontent\.com|drive\.google\.com)\/[\w\-\/?=&.]+$/.test(s));
+/* 구글 앱스 스크립트에서 링크로 열리면 서버가 아래 자리에 내용을 채워 넣습니다 */
+const PRELOAD=window.__MEETING||{__nf:1};
+const GAS=true;
+const call=(fn,...args)=>fetch(window.__API+'?api='+fn+'&args='+encodeURIComponent(JSON.stringify(args))).then(r=>r.json()).then(r=>{if(r&&r.__error)throw new Error(r.__error);return r},e=>{throw e&&e.message&&!/fetch/i.test(e.message)?e:new Error('서버에 연결하지 못했어요. 잠시 후 다시 해 주세요.')});
+const MODES=[['0','버스+지하철'],['2','버스만'],['1','지하철만']];
+
+const SAMPLE={title:'어머니, 저희 집 오시는 길',sub:'토요일 점심 같이 먹어요. 천천히 오세요!',icon:'home',color:'#e2572b',cover:'',
+ place:'찬호네 집',addr:'서울 마포구 ○○로 12, 101동 1203호',time:nextSat(),phone:'010-0000-0000',buf:10,
+ origins:[{n:'수원 어머니 댁',a:'수원시 팔달구 ○○로 10',m:76,r:[
+   {t:'걸어서 ○○초등학교 정류장까지 가세요',d:'약 5분 · 350m'},
+   {t:'○○초등학교 정류장에서 720번 버스를 타세요',d:'6정거장 뒤 수원역 정류장에서 내리세요 (약 15분)'},
+   {t:'수원역에서 1호선(남색) 지하철을 타세요',d:'서울역 방면 · 11정거장 뒤 △△역에서 내리세요 (약 25분)'},
+   {t:'△△역에서 6호선(황토색)으로 갈아타세요',d:'○○ 방면 · 7정거장 뒤 ○○역에서 내리세요 (약 18분)'},
+   {t:'○○역 2번 출구로 나오세요',d:'여기서부터는 아래 사진 안내를 보고 오세요.'}]},
+  {n:'서울역',a:'',m:35,r:[]}],
+ steps:[{t:'6호선 ○○역에서 내리세요',d:'"○○역" 안내 방송이 나오면 내리시면 됩니다.',p:''},
+  {t:'2번 출구로 나오세요',d:'엘리베이터는 개찰구 오른쪽에 있어요.',p:''},
+  {t:'초록 간판 편의점에서 오른쪽으로',d:'편의점을 끼고 골목으로 3분 정도 걸어오세요.',p:''},
+  {t:'101동 현관에서 1203 호출',d:'1 2 0 3 누르고 호출 버튼 누르시면 열어드려요.',p:''}]};
+
+function clean(o){
+  const s=v=>typeof v==='string'?v.slice(0,120):'';
+  const n=(v,d)=>Number.isFinite(+v)?Math.max(0,Math.min(600,Math.round(+v))):d;
+  return {title:s(o.title),sub:s(o.sub),icon:ICONS[o.icon]?o.icon:'pin',color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:COLORS[0],
+   cover:isImg(o.cover)?o.cover:'',og:isImg(o.og)?o.og:'',ogKey:s(o.ogKey),place:s(o.place),addr:s(o.addr),time:/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.time)?o.time:'',
+   phone:s(o.phone).replace(/[^\d\-+ ]/g,''),buf:n(o.buf,10),
+   origins:(Array.isArray(o.origins)?o.origins:[]).slice(0,8).map(x=>({n:s(x&&x.n),a:s(x&&x.a),m:n(x&&x.m,30),k:['0','1','2'].includes(String(x&&x.k))?String(x.k):'0',
+     r:(Array.isArray(x&&x.r)?x.r:[]).slice(0,15).map(y=>({t:s(y&&y.t),d:s(y&&y.d)}))})),
+   steps:(Array.isArray(o.steps)?o.steps:[]).slice(0,12).map(x=>({t:s(x&&x.t),d:s(x&&x.d),p:isImg(x&&x.p)?x.p:''}))};
+}
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').split('/').join('_').replace(/=+$/,'');
+const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
+
+let S, solo=false, notFound=false;
+if(PRELOAD){ if(PRELOAD.__nf)notFound=true; else S=clean(PRELOAD); solo=true }
+try{ if(!solo&&location.hash.startsWith('#m=')){S=clean(dec(location.hash.slice(3)));solo=true} }catch(e){}
+if(notFound)S=clean({});
+let LINK={id:'',key:''};
+try{LINK=JSON.parse(localStorage.getItem('osgil-link'))||LINK}catch(e){}
+if(!S){ try{const raw=localStorage.getItem('osgil');S=raw?clean(JSON.parse(raw)):clean(SAMPLE)}catch(e){S=clean(SAMPLE)} }
+if(solo)document.body.classList.add('solo');
+const V={o:0,ca:'',ck:'0',cm:40,cr:null,st:''};
+/* 경로 서버 주소. Vercel 등에 api/route.js와 함께 올리면 동작합니다. 응답이 없으면 예시 데이터로 대신합니다. */
+const ROUTE_API='/api/route';
+const LINE_COLORS=[[/신분당/,'빨간색'],[/수인|분당/,'노란색'],[/경의|중앙/,'청록색'],[/공항/,'파란색'],[/1호선/,'남색'],[/2호선/,'초록색'],[/3호선/,'주황색'],[/4호선/,'하늘색'],[/5호선/,'보라색'],[/6호선/,'황토색'],[/7호선/,'올리브색'],[/8호선/,'분홍색'],[/9호선/,'금색']];
+const lineName=l=>String(l||'').replace(/^수도권\s*/,'').trim();
+const colorOf=l=>(LINE_COLORS.find(([re])=>re.test(l))||[])[1];
+function demoRoute(mode){
+  if(mode==='1')return {demo:true,total:84,segs:[
+    {type:'walk',min:12,dist:850},{type:'subway',min:40,stops:16,from:'수원',to:'△△',line:'수도권 1호선',next:'세류'},{type:'walk',min:4},
+    {type:'subway',min:18,stops:7,from:'△△',to:'○○',line:'수도권 6호선',next:'○○',exitTo:'2'},{type:'walk',min:6,dist:400}]};
+  if(mode==='2')return {demo:true,total:92,segs:[
+    {type:'walk',min:5,dist:350},{type:'bus',min:15,stops:6,from:'○○초등학교',to:'수원역',line:'720'},{type:'walk',min:2},
+    {type:'bus',min:60,stops:9,from:'수원역',to:'○○역',line:'3000'},{type:'walk',min:8,dist:550}]};
+  return {demo:true,total:76,segs:[
+    {type:'walk',min:5,dist:350},{type:'bus',min:15,stops:6,from:'○○초등학교',to:'수원역',line:'720'},{type:'walk',min:3},
+    {type:'subway',min:25,stops:11,from:'수원',to:'△△',line:'수도권 1호선',next:'세류'},{type:'walk',min:4},
+    {type:'subway',min:18,stops:7,from:'△△',to:'○○',line:'수도권 6호선',next:'○○',exitTo:'2'},{type:'walk',min:6,dist:400}]};
+}
+async function fetchRoute(from,mode){
+  if(!S.addr.trim())throw new Error('먼저 "장소와 시간"에 도착 주소를 넣어 주세요.');
+  if(GAS){
+    const p=await call('prepareRoute',from,S.addr);
+    if(!p||p.error)throw new Error((p&&p.error)||'주소를 찾지 못했어요.');
+    const od=async(a,b,m)=>{try{return await fetch('https:\/\/api.odsay.com/v1/api/searchPubTransPathT?SX='+a.x+'&SY='+a.y+'&EX='+b.x+'&EY='+b.y+'&SearchPathType='+m+'&apiKey='+encodeURIComponent(p.key)).then(r=>r.json())}
+      catch(e){throw new Error('길찾기 서버에 연결하지 못했어요. 잠시 후 다시 해 주세요.')}};
+    const j=await od(p.a,p.b,mode);
+    const paths=(j&&j.result&&j.result.path)||[];
+    const d=paths.length&&j.result.searchType>=1?await interCity(paths,p,mode,od):odsayToRoute(j,mode);
+    d.match=p;return d;
+  }
+  let r;
+  try{r=await fetch(`${ROUTE_API}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(S.addr)}&mode=${mode}`)}catch(_){return demoRoute(mode)}
+  if(!(r.headers.get('content-type')||'').includes('json'))return demoRoute(mode);
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!Array.isArray(j.segs))throw new Error(j.error||'경로를 찾지 못했어요. 주소를 더 자세히 넣어 보세요.');
+  return j;
+}
+const INTER={4:'기차',5:'고속버스',6:'시외버스',7:'비행기'};
+const interSfx=(n,t)=>t===4?(/역$/.test(n)?n:n+'역'):t===7?(/공항$/.test(n)?n:n+'공항'):(/터미널/.test(n)?n:n+' 터미널');
+function distM(a,b){const r=Math.PI/180,dy=(b.y-a.y)*r,dx=(b.x-a.x)*r*Math.cos(a.y*r);return Math.round(Math.sqrt(dx*dx+dy*dy)*6371000)}
+function rankInter(paths,p,mode){
+  const want=mode==='1'?11:mode==='2'?12:0;
+  const pool=paths.filter(x=>!want||x.pathType===want);
+  const est=x=>{const s=x.subPath.filter(v=>v.trafficType>=4);if(!s.length)return 1e9;const f=s[0],l=s[s.length-1];
+    return x.info.totalTime+sideEst(p.a,{x:f.startX,y:f.startY})+sideEst({x:l.endX,y:l.endY},p.b)};
+  return (pool.length?pool:paths).filter(x=>x.subPath.some(v=>v.trafficType>=4)).slice().sort((u,v)=>est(u)-est(v));
+}
+const sideEst=(a,b)=>b.x&&b.y?distM(a,b)/1000*2.5+10:30;
+const transfers=r=>Math.max(0,r.segs.filter(x=>x.type!=='walk').length-1);
+async function interCity(paths,p,mode,od){
+  const pt=async(s,end)=>{const x=end?s.endX:s.startX,y=end?s.endY:s.startY;if(x&&y)return {x,y};
+    const g=await call('geocodePlace',interSfx(end?s.endName:s.startName,s.trafficType));if(!g)throw new Error((end?s.endName:s.startName)+' 위치를 찾지 못했어요.');return g};
+  const local=async(a,b)=>{
+    const dm=distM(a,b);if(dm<700)return {total:Math.max(1,Math.round(dm/60)),segs:[{type:'walk',min:Math.max(1,Math.round(dm/60)),dist:dm}]};
+    let last=null;
+    for(const m of mode==='0'?['0']:[mode,'0']){try{const r=odsayToRoute(await od(a,b,m),m);if(m!==mode)r.mixed=true;return r}catch(e){last=e;if(e.quota)throw e}}
+    throw new Error('역·터미널까지 가는 길을 찾지 못했어요.'+(last?' ('+last.message+')':''));
+  };
+  const ranked=rankInter(paths,p,mode),seen=new Set(),cands=[];
+  for(const x of ranked){const f=x.subPath.find(v=>v.trafficType>=4);if(seen.has(f.startName))continue;seen.add(f.startName);cands.push(x);if(cands.length===2)break}
+  let best=null,lastErr=null;
+  for(const x of cands){
+    const legs=x.subPath.filter(v=>v.trafficType>=4),f=legs[0],l=legs[legs.length-1];
+    let r1;try{r1=await local(p.a,await pt(f,false))}catch(e){if(e.quota)throw e;lastErr=e;continue}
+    const score=r1.total+transfers(r1)*8+(r1.mixed?20:0)+x.info.totalTime+sideEst({x:l.endX,y:l.endY},p.b);
+    if(!best||score<best.score)best={x,legs,l,r1,score};
+  }
+  if(!best)throw lastErr||new Error('기차역·터미널까지 가는 길을 찾지 못했어요.');
+  const r2=await local(await pt(best.l,true),p.b);
+  const mid=best.legs.map(x=>({type:'inter',kind:x.trafficType===4&&x.trainType===1?'KTX 기차':(INTER[x.trafficType]||'기차'),tt:x.trafficType,min:x.sectionTime,from:interSfx(x.startName,x.trafficType),to:interSfx(x.endName,x.trafficType)}));
+  const WAIT=15;
+  return {total:best.r1.total+r2.total+mid.reduce((t,x)=>t+(x.min||0),0)+WAIT*mid.length,segs:[...best.r1.segs,...mid,...r2.segs],inter:true,mixed:!!(best.r1.mixed||r2.mixed)};
+}
+function odsayToRoute(j,mode){
+  const path=j&&j.result&&j.result.path&&j.result.path[0];
+  if(!path){
+    const er=j&&j.error;const code=String(Array.isArray(er)?(er[0]&&er[0].code):(er&&er.code)||'');
+    if(code==='429'){const q=new Error('오늘 길찾기 사용량(하루 30회)을 다 썼어요. 내일 다시 눌러 주세요. 안내 문장은 직접 적어도 돼요.');q.quota=true;throw q}const msg=Array.isArray(er)?(er[0]&&(er[0].message||er[0].msg)):(er&&(er.msg||er.message));
+    if(mode==='1')throw new Error('지하철만으로 가는 길을 찾지 못했어요. "버스+지하철"로 바꿔 보세요.');
+    if(mode==='2')throw new Error('버스만으로 가는 길을 찾지 못했어요. "버스+지하철"로 바꿔 보세요.');
+    throw new Error(msg?'경로를 찾지 못했어요 ('+msg+')':'대중교통 경로를 찾지 못했어요. 가까운 거리라면 걸어서 오는 길만 안내해 주세요.');
+  }
+  const segs=path.subPath.map(s=>{
+    if(s.trafficType===3)return {type:'walk',min:s.sectionTime,dist:s.distance};
+    const lane=(s.lane&&s.lane[0])||{};
+    return {type:s.trafficType===1?'subway':'bus',min:s.sectionTime,stops:s.stationCount,from:s.startName,to:s.endName,
+      line:s.trafficType===1?lane.name:lane.busNo,way:s.way||'',exitFrom:s.startExitNo||'',exitTo:s.endExitNo||'',
+      next:(s.passStopList&&s.passStopList.stations&&s.passStopList.stations[1]&&s.passStopList.stations[1].stationName)||''};
+  });
+  return {total:path.info.totalTime,segs};
+}
+function toSteps(d){
+  const out=[],sg=d.segs;let prev=null;
+  sg.forEach((x,k)=>{
+    if(x.type==='walk'){
+      const nx=sg[k+1];
+      if(k===0&&nx&&x.min>=2)out.push({t:`걸어서 ${nx.from}${nx.type==='bus'?' 정류장':nx.type==='inter'?'':/역$/.test(nx.from)?'':'역'}까지 가세요`,d:`약 ${x.min}분${x.dist?` · ${x.dist}m`:''}`});
+      if(k===sg.length-1&&prev)out.push({t:prev.type==='subway'&&prev.exitTo?`${/역$/.test(prev.to)?prev.to:prev.to+'역'} ${prev.exitTo}번 출구로 나오세요`:`내린 곳에서 걸어서 약 ${x.min}분`,
+        d:S.steps.length?'여기서부터는 아래 사진 안내를 보고 오세요.':`걸어서 약 ${x.min}분이면 도착해요.`});
+      return;
+    }
+    if(x.type==='inter'){out.push({t:`${x.from}에서 ${x.kind}${/[스차]$/.test(x.kind)?'를':'을'} 타세요`,d:`${x.to}에서 내리세요 (약 ${x.min}분). 표는 미리 예매하고, 출발 15분 전까지 도착하세요.`});prev=x;return}
+    const ln=lineName(x.line),c=colorOf(ln);
+    const yk=v=>/역$/.test(v)?v:v+'역';
+    if(x.type==='subway')out.push({t:`${yk(x.from)}에서 ${ln}${c?`(${c})`:''}${prev?'으로 갈아타세요':' 지하철을 타세요'}`,
+      d:`${x.next?yk(x.next)+' 방면 · ':''}${x.stops}정거장 뒤 ${yk(x.to)}에서 내리세요 (약 ${x.min}분)`});
+    else out.push({t:`${x.from} 정류장에서 ${ln}번 버스${prev?'로 갈아타세요':'를 타세요'}`,
+      d:`${x.stops}정거장 뒤 ${x.to} 정류장에서 내리세요 (약 ${x.min}분)`});
+    prev=x;
+  });
+  return out;
+}
+const placeLbl=x=>x?(x.name===x.addr||!x.addr?x.name:x.name+' ('+x.addr+')'):'';
+const matchMsg=d=>(d.match?`출발 위치: ${placeLbl(d.match.a)} → 도착 위치: ${placeLbl(d.match.b)}. 위치가 다르면 주소를 더 자세히 적어 주세요.`:'')+(d.mixed?' 고른 교통수단만으로는 갈 수 없는 구간이 있어 다른 교통수단을 섞었어요.':'');
+async function runAuto(i){
+  const o=S.origins[i],st=()=>$('#st'+i);
+  if(!o.a.trim()){st().textContent='출발 주소를 먼저 넣어 주세요.';return}
+  st().textContent='길을 찾는 중…';
+  try{
+    const d=await fetchRoute(o.a,o.k);
+    o.r=toSteps(d);if(d.total)o.m=d.total;if(!o.n)o.n=o.a;
+    renderLists();save();renderView();
+    st().textContent=d.demo?'예시 데이터입니다. 이 미리보기에서는 실제 경로를 조회할 수 없고, 경로 서버와 함께 올리면 실제 경로로 채워집니다. 문장은 바로 고칠 수 있어요.':`자동으로 만들었어요 · 약 ${o.m}분. ${matchMsg(d)} 문장을 눌러 고칠 수 있어요.`;
+  }catch(e){st().textContent=e.message||'경로를 찾지 못했어요.'}
+}
+const save=()=>{if(solo)return;try{localStorage.setItem('osgil',JSON.stringify(S))}catch(e){}};
+
+/* ---------- 만들기 ---------- */
+function fillEditor(){
+  for(const k of ['title','sub','place','addr','time','phone','buf'])$('#'+k).value=S[k];
+  $('#icons').innerHTML=Object.keys(ICONS).map(k=>`<button type="button" data-icon="${k}" aria-pressed="${S.icon===k}" aria-label="${ICON_NAMES[k]}" title="${ICON_NAMES[k]}">${svg(k)}</button>`).join('');
+  $('#sw').innerHTML=COLORS.map(c=>`<button type="button" data-color="${c}" aria-pressed="${S.color===c}" style="background:${c}" aria-label="색 ${c}"></button>`).join('');
+  $('#coverBox').innerHTML=(S.cover?`<img src="${S.cover}" alt="대표 사진">`:'')+`<label class="file">대표 사진 ${S.cover?'바꾸기':'넣기'}<input type="file" accept="image/*" data-cover></label>`+(S.cover?'<button class="btn" data-act="cdel">사진 빼기</button>':'');
+  document.documentElement.style.setProperty('--c',S.color);
+  renderLists();
+}
+function renderLists(){
+  $('#origins').innerHTML=S.origins.map((o,i)=>`<div class="oc" data-i="${i}">
+    <div class="row"><input type="text" data-o="n" value="${esc(o.n)}" placeholder="이름 (예: 어머니 댁)" aria-label="출발지 이름"><label class="min"><input type="number" data-o="m" min="5" max="300" step="1" value="${o.m}" aria-label="걸리는 시간">분</label><button class="x" data-act="odel" aria-label="출발지 삭제">×</button></div>
+    <div class="arow"><input type="text" data-o="a" value="${esc(o.a)}" placeholder="출발 주소 또는 장소 (예: 수원시 팔달구 ○○로 10)" aria-label="출발 주소"><button class="btn main" data-act="auto">${o.r.length?'다시 만들기':'자동으로 길 안내 만들기'}</button></div>
+    <div class="seg" role="group" aria-label="교통수단">${MODES.map(([k,l])=>`<button type="button" data-act="mode" data-mode="${k}" aria-pressed="${o.k===k}">${l}</button>`).join('')}</div>
+    <p class="note st" id="st${i}" aria-live="polite"></p>
+    ${o.r.length?`<div class="rl">${o.r.map((s,j)=>`<div class="rr" data-j="${j}"><span>${j+1}</span><div><input type="text" data-r="t" value="${esc(s.t)}" aria-label="안내 ${j+1} 제목"><textarea data-r="d" rows="2" aria-label="안내 ${j+1} 설명">${esc(s.d)}</textarea></div><button class="x" data-act="rdel" aria-label="안내 삭제">×</button></div>`).join('')}<button class="btn" data-act="radd">+ 안내 문장 추가</button></div>`:''}
+  </div>`).join('')||'<p class="note" style="margin-bottom:10px">출발지가 없으면 받는 사람이 직접 입력합니다.</p>';
+  $('#steps').innerHTML=S.steps.map((s,i)=>`<div class="stepE" data-i="${i}"><div class="sh"><b>${i+1}</b><input type="text" data-s="t" value="${esc(s.t)}" placeholder="예: 3번 출구로 나오세요" aria-label="${i+1}단계 제목"><div class="tools"><button data-act="up" aria-label="위로">↑</button><button data-act="down" aria-label="아래로">↓</button><button data-act="sdel" aria-label="단계 삭제">×</button></div></div><textarea data-s="d" rows="2" placeholder="자세한 설명 (선택)" aria-label="${i+1}단계 설명">${esc(s.d)}</textarea><div class="ph">${s.p?`<img src="${s.p}" alt="">`:''}<label class="file">사진 ${s.p?'바꾸기':'넣기'}<input type="file" accept="image/*" data-sp></label>${s.p?'<button data-act="pdel">사진 빼기</button>':''}</div></div>`).join('');
+}
+function shrink(file,max){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.8))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+const changed=()=>{save();renderView()};
+
+$('#ed').addEventListener('input',e=>{
+  const t=e.target,row=t.closest('[data-i]'),i=row?+row.dataset.i:-1;
+  if(t.dataset.k)S[t.dataset.k]=t.dataset.k==='buf'?Math.max(0,+t.value||0):t.value;
+  else if(t.dataset.r)S.origins[i].r[+t.closest('[data-j]').dataset.j][t.dataset.r]=t.value;
+  else if(t.dataset.o)S.origins[i][t.dataset.o]=t.dataset.o==='m'?Math.max(0,+t.value||0):t.value;
+  else if(t.dataset.s)S.steps[i][t.dataset.s]=t.value;
+  else return;
+  changed();
+});
+$('#ed').addEventListener('change',async e=>{
+  const t=e.target;if(t.type!=='file'||!t.files[0])return;
+  try{
+    if('cover' in t.dataset){S.cover=await shrink(t.files[0],1000);fillEditor()}
+    else if('sp' in t.dataset){S.steps[+t.closest('[data-i]').dataset.i].p=await shrink(t.files[0],900);renderLists()}
+    changed();
+  }catch(err){alertBox('사진을 읽지 못했습니다. 다른 사진으로 해 보세요.')}
+});
+$('#ed').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.icon){S.icon=b.dataset.icon;fillEditor();return changed()}
+  if(b.dataset.color){S.color=b.dataset.color;fillEditor();return changed()}
+  const a=b.dataset.act;if(!a)return;
+  const i=b.closest('[data-i]')?+b.closest('[data-i]').dataset.i:-1;
+  if(a==='auto')return runAuto(i);
+  if(a==='mode'){const o=S.origins[i];o.k=b.dataset.mode;renderLists();save();if(o.a.trim()&&o.r.length)return runAuto(i);return}
+  if(a==='rdel')S.origins[i].r.splice(+b.closest('[data-j]').dataset.j,1);
+  if(a==='radd')S.origins[i].r.push({t:'',d:''});
+  if(a==='oadd')S.origins.push({n:'',a:'',m:30,r:[]});
+  if(a==='odel')S.origins.splice(i,1);
+  if(a==='sadd')S.steps.push({t:'',d:'',p:''});
+  if(a==='sdel')S.steps.splice(i,1);
+  if(a==='pdel')S.steps[i].p='';
+  if(a==='cdel'){S.cover='';fillEditor()}
+  if(a==='up'&&i>0)[S.steps[i-1],S.steps[i]]=[S.steps[i],S.steps[i-1]];
+  if(a==='down'&&i<S.steps.length-1)[S.steps[i+1],S.steps[i]]=[S.steps[i],S.steps[i+1]];
+  if(a==='link')return makeLink();
+  if(a==='kshare')return kakaoShare();
+  if(a==='newlink'){LINK={id:'',key:''};try{localStorage.removeItem('osgil-link')}catch(e){}$('#linkOut').innerHTML='';$('#linkBtn').textContent='공유 링크 만들기';return}
+  if(a==='copy'){const v=$('#linkTxt').textContent;navigator.clipboard?.writeText(v).then(()=>b.textContent='복사했어요',()=>b.textContent='길게 눌러 복사해 주세요');return}
+  if(V.o>=S.origins.length)V.o=0;
+  renderLists();changed();
+});
+async function saveToSheet(){
+  const btn=$('#linkBtn'),pin=$('#pin').value.trim();
+  btn.disabled=true;
+  try{
+    const up=async p=>{if(!p||!p.startsWith('data:'))return p;btn.textContent='사진 올리는 중…';return await call('uploadPhoto',p,pin)};
+    S.cover=await up(S.cover);
+    for(const st of S.steps)st.p=await up(st.p);
+    const ogKey=[S.title,S.place,S.color,S.icon].join('|');
+    if(!S.cover&&(!S.og||S.ogKey!==ogKey)){btn.textContent='공유 이미지 만드는 중…';try{S.og=await call('uploadPhoto',await makeOgImage(),pin);S.ogKey=ogKey}catch(e){}}
+    save();fillEditor();
+    btn.textContent='저장하는 중…';
+    const r=await call('saveMeeting',JSON.stringify(S),LINK.id||'',LINK.key||'',pin);
+    LINK={id:r.id,key:r.key,url:r.url};try{localStorage.setItem('osgil-link',JSON.stringify(LINK))}catch(e){}
+    $('#linkOut').innerHTML=`<button class="btn kakao" data-act="kshare">카카오톡으로 보내기</button><code id="linkTxt">${esc(r.url)}</code><button class="btn" data-act="copy">링크 복사</button><p class="note">내용을 고친 뒤 다시 저장하면 같은 링크의 내용이 바뀝니다. <button class="btn" data-act="newlink" style="min-height:36px;margin-left:6px">새 링크로 만들기</button></p>`;
+  }catch(e){alertBox(e.message||'저장하지 못했어요.')}
+  finally{btn.disabled=false;btn.textContent=LINK.id?'저장하고 링크 갱신':'공유 링크 만들기'}
+}
+function makeOgImage(){return new Promise(res=>{
+  const W=800,H=400,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle=S.color;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(W-40,H+40,240,0,Math.PI*2);g.fill();
+  g.fillStyle='rgba(255,255,255,.22)';g.beginPath();if(g.roundRect)g.roundRect(56,52,112,112,28);else g.rect(56,52,112,112);g.fill();
+  const done=()=>{
+    g.fillStyle='#fff';g.font='800 50px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    const words=String(S.title||'오시는 길').split(''),lines=[];let cur='';
+    for(const ch of words){if(g.measureText(cur+ch).width>W-112&&cur){lines.push(cur);cur=ch}else cur+=ch}lines.push(cur);
+    lines.slice(0,2).forEach((l,i)=>g.fillText(i===1&&lines.length>2?l.slice(0,-1)+'…':l,56,248+i*62));
+    g.globalAlpha=.9;g.font='500 28px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    g.fillText(String(S.place||'').slice(0,28),56,H-44);res(cv.toDataURL('image/jpeg',.88));
+  };
+  const img=new Image();img.onload=()=>{g.drawImage(img,76,72,72,72);done()};img.onerror=done;
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg(S.icon).replace('<svg ','<svg xmlns="http:\/\/www.w3.org/2000/svg" width="72" height="72" ').replace('currentColor','#ffffff'));
+})}
+let kakaoReady=null;
+function loadKakao(){
+  if(kakaoReady)return kakaoReady;
+  kakaoReady=(async()=>{
+    const c=await call('getConfig');
+    if(!c||!c.kakaoJsKey)throw new Error('KAKAO_JS_KEY가 아직 설정되지 않았어요. 스크립트 속성에 JavaScript 키를 넣어 주세요.');
+    if(!window.Kakao)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https:\/\/t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('카카오 공유 도구를 불러오지 못했어요.'));document.head.appendChild(sc)});
+    if(!Kakao.isInitialized())Kakao.init(c.kakaoJsKey);
+  })();
+  kakaoReady.catch(()=>{kakaoReady=null});
+  return kakaoReady;
+}
+async function kakaoShare(){
+  if(!LINK.url)return alertBox('먼저 링크를 저장해 주세요.');
+  try{await loadKakao()}catch(e){return alertBox(e.message)}
+  const url=LINK.url,img=S.cover||S.og;
+  const content={title:S.title||'오시는 길',description:[S.sub,S.place].filter(Boolean).join(' · ').slice(0,100)||'길 안내',link:{mobileWebUrl:url,webUrl:url}};
+  if(img){content.imageUrl=img;content.imageWidth=800;content.imageHeight=400}
+  try{Kakao.Share.sendDefault({objectType:'feed',content,buttons:[{title:'길 안내 보기',link:{mobileWebUrl:url,webUrl:url}}]})}
+  catch(e){alertBox('카카오톡 공유를 열지 못했어요: '+(e.message||e))}
+}
+function alertBox(msg){$('#linkOut').innerHTML=`<p class="note">${esc(msg)}</p>`}
+async function makeLink(){
+  if(GAS)return saveToSheet();
+  const lite={...S,cover:'',steps:S.steps.map(s=>({t:s.t,d:s.d,p:''}))};
+  const url=location.href.split('#')[0]+'#m='+enc(lite);
+  const hadPhoto=S.cover||S.steps.some(s=>s.p);
+  $('#linkOut').innerHTML=`<code id="linkTxt">${esc(url)}</code><button class="btn" data-act="copy">링크 복사</button>`+(hadPhoto?'<p class="note">사진은 링크에서 빠졌습니다. 글 안내와 아이콘은 그대로 보입니다.</p>':'');
+}
+
+/* ---------- 받는 사람 화면 ---------- */
+function origin(){return V.o===-1?(V.cr||{n:V.ca||'직접 입력한 곳',m:V.cm,r:[]}):S.origins[V.o]}
+function routeHTML(){
+  const o=origin();if(!o||!o.r||!o.r.length)return '';
+  return `<h2 class="sub">${esc(o.n||'출발지')}에서 오시는 길</h2>${o.demo?'<span class="demo">예시 안내입니다</span>':''}<ol class="steps rt">${o.r.map((s,i)=>`<li><div class="st"><div class="n">${i+1}</div><div><b>${esc(s.t)}</b>${s.d?`<p>${esc(s.d)}</p>`:''}</div></div></li>`).join('')}</ol>`;
+}
+function depHTML(){
+  if(!S.time)return '';
+  const meet=new Date(S.time);if(isNaN(meet))return '';
+  const o=origin();if(!o)return '';
+  const dep=new Date(meet-(o.m+S.buf)*60000),now=new Date(),late=dep<now&&meet>now;
+  const gcal=`https:\/\/calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('출발! '+(S.title||'모임'))}&dates=${dep.toISOString().replace(/[-:]|\.\d{3}/g,'')}/${meet.toISOString().replace(/[-:]|\.\d{3}/g,'')}&details=${encodeURIComponent((S.place||'')+' '+(S.addr||''))}&location=${encodeURIComponent(S.addr||'')}`;
+  return `<div class="dep" aria-live="polite"><small>${esc(o.n)}에서 출발하시면</small><strong class="${late?'late':''}">${late?'지금 바로 출발하세요':esc(fmtT(dep))+'에 출발'}</strong><small>${esc(fmtD(dep))} · 이동 약 ${o.m}분${S.buf?` + 여유 ${S.buf}분`:''}</small><a href="${gcal}" target="_blank" rel="noopener">출발 알림 캘린더에 넣기</a><button type="button" data-v="ics">휴대폰 캘린더 파일 받기</button></div>`;
+}
+function renderView(){
+  document.documentElement.style.setProperty('--c',S.color);
+  const meet=S.time?new Date(S.time):null;
+  let cd='';
+  if(meet&&!isNaN(meet)){const ms=meet-new Date();if(ms>0){const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);cd=`약속까지 ${d?d+'일 ':''}${h?h+'시간 ':''}${d?'':m+'분'}`.trim()}else cd='약속 시간이 지났어요'}
+  const digits=(S.phone||'').replace(/[^\d+]/g,'');
+  const q=encodeURIComponent(S.addr||S.place||'');
+  $('#view').innerHTML=`
+  <header class="vh ${S.cover?'has':''}">${S.cover?`<img class="cv" src="${S.cover}" alt="">`:`<div class="ic">${svg(S.icon)}</div>`}
+    <h1>${esc(S.title||'오시는 길')}</h1>${S.sub?`<p>${esc(S.sub)}</p>`:''}</header>
+  ${(meet&&!isNaN(meet))||S.place?`<div class="when">${meet&&!isNaN(meet)?`<div class="d">${esc(fmtD(meet))}<br>${esc(fmtT(meet))}</div>`:''}${S.place?`<div class="pl">${esc(S.place)}</div>`:''}${cd?`<span class="cd">${esc(cd)}</span>`:''}</div>`:''}
+  ${S.time||S.origins.length?`<section class="vs"><h2>어디서 출발하세요?</h2><div class="ob">${S.origins.map((o,i)=>`<button type="button" data-oi="${i}" aria-pressed="${V.o===i}">${esc(o.n||'출발지 '+(i+1))}<span>약 ${o.m}분</span></button>`).join('')}<button type="button" data-oi="-1" aria-pressed="${V.o===-1}">다른 곳에서 출발<span>직접 입력</span></button></div>
+    ${V.o===-1?`<div class="cus"><input type="text" id="ca" placeholder="출발하는 곳 (예: 강남역, 회사 주소)" value="${esc(V.ca)}" aria-label="출발하는 곳"><div class="vseg" role="group" aria-label="교통수단">${MODES.map(([k,l])=>`<button type="button" data-ck="${k}" aria-pressed="${V.ck===k}">${l}</button>`).join('')}</div><button type="button" class="find" data-v="find">이 곳에서 가는 길 찾기</button>${V.st?`<p class="vnote">${esc(V.st)}</p>`:''}${V.cr?'':`<select id="cm" aria-label="걸리는 시간">${[10,15,20,30,40,50,60,75,90,105,120,150,180].map(m=>`<option value="${m}" ${V.cm===m?'selected':''}>약 ${m}분 걸려요</option>`).join('')}</select>`}</div>`:''}
+    <div id="dep">${depHTML()}</div>${routeHTML()}</section>`:''}
+  ${S.steps.length?`<section class="vs"><h2>역에서부터 오는 길</h2><ol class="steps">${S.steps.map((s,i)=>`<li>${s.p?`<img src="${s.p}" alt="${i+1}단계 사진">`:''}<div class="st"><div class="n">${i+1}</div><div><b>${esc(s.t||'')}</b>${s.d?`<p>${esc(s.d)}</p>`:''}</div></div></li>`).join('')}</ol></section>`:''}
+  <section class="acts">
+    ${S.addr?`<button type="button" class="taxi" data-v="taxi">택시 기사님께 보여주기</button>`:''}
+    ${digits?`<a class="call" href="tel:${esc(digits)}">막히면 전화하기<small>${esc(S.phone)}</small></a>`:''}
+    ${q?`<div class="maps"><a href="https:\/\/map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a href="https:\/\/map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a></div>`:''}
+  </section>
+  <div class="tx" id="tx" role="dialog" aria-label="택시 기사님께 보여줄 주소"><small>기사님, 여기로 가 주세요</small><strong>${esc(S.addr)}</strong>${S.place?`<em>${esc(S.place)}</em>`:''}<button type="button" data-v="txclose">닫기</button></div>`;
+}
+$('#view').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.oi!==undefined){V.o=+b.dataset.oi;renderView();return}
+  if(b.dataset.ck){V.ck=b.dataset.ck;if(V.cr){V.cr=null;V.st='교통수단을 바꿨어요. 다시 "가는 길 찾기"를 눌러 주세요.'}renderView();return}
+  if(b.dataset.v==='find'){
+    if(!V.ca.trim()){V.st='출발하는 곳을 먼저 적어 주세요.';renderView();return}
+    b.textContent='길을 찾는 중…';
+    fetchRoute(V.ca,V.ck).then(d=>{V.cr={n:V.ca,m:d.total||V.cm,r:toSteps(d),demo:!!d.demo};V.st=d.match?'출발 위치를 '+placeLbl(d.match.a)+'(으)로 찾았어요. 다른 곳이면 더 자세히 적어 주세요.':''}).catch(e=>{V.cr=null;V.st=e.message||'길을 찾지 못했어요.'}).finally(renderView);
+    return;
+  }
+  if(b.dataset.v==='taxi'){$('#tx').classList.add('on');$('#tx').closest('.phone')?.scrollTo(0,0);window.scrollTo(0,0)}
+  if(b.dataset.v==='txclose')$('#tx').classList.remove('on');
+  if(b.dataset.v==='ics')ics();
+});
+$('#view').addEventListener('input',e=>{
+  if(e.target.id==='ca'){V.ca=e.target.value;return}
+  else if(e.target.id==='cm')V.cm=+e.target.value;
+  else return;
+  $('#dep').innerHTML=depHTML();
+});
+function ics(){
+  const meet=new Date(S.time),o=origin();if(isNaN(meet)||!o)return;
+  const dep=new Date(meet-(o.m+S.buf)*60000),f=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,'');
+  const t=s=>String(s||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,' ');
+  const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-\/\/osgil\/\/KO','BEGIN:VEVENT',`UID:${Date.now()}@osgil`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(dep)}`,`DTEND:${f(meet)}`,`SUMMARY:${t('출발! '+(S.title||'모임'))}`,`LOCATION:${t(S.addr)}`,'BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY','DESCRIPTION:곧 출발하실 시간이에요','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/calendar'}));a.download='출발알림.ics';document.body.appendChild(a);a.click();a.remove()}catch(e){}
+}
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tab]');if(!b)return;
+  $('#wrap').dataset.tab=b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+});
+if(GAS){
+  $('#linkNote').textContent='사진은 내 구글 드라이브에, 내용은 구글 시트에 저장됩니다.';if(LINK.id)$('#linkBtn').textContent='저장하고 링크 갱신';
+  if(!solo){
+    const gate=$('#gate');gate.hidden=false;
+    let saved='';try{saved=localStorage.getItem('osgil-pin')||''}catch(e){}
+    const tryPin=async(p,keep)=>{const r=await call('verifyPin',p);if(r.ok){$('#pin').value=p;if(keep&&r.required){try{localStorage.setItem('osgil-pin',p)}catch(e){}}gate.hidden=true;return true}return r};
+    tryPin(saved,false).then(r=>{if(r!==true)$('#gatePin').focus()}).catch(e=>{$('#gateMsg').textContent=e.message||'확인하지 못했어요.'});
+    $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();$('#gateMsg').textContent='확인 중…';
+      try{const r=await tryPin($('#gatePin').value,$('#gateKeep').checked);if(r!==true)$('#gateMsg').textContent=r.locked?'여러 번 틀려서 10분 동안 잠겼어요.':'비밀번호가 맞지 않아요.'}
+      catch(err){$('#gateMsg').textContent=err.message||'확인하지 못했어요.'}});
+  }
+}
+if(!solo)fillEditor();
+if(notFound)$('#view').innerHTML='<p class="nf">링크를 찾을 수 없어요.<br>보내준 분께 다시 받아 주세요.</p>';
+else renderView();
+if(!notFound)setInterval(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))renderView()},60000);
+}
+</script>
+<script>
+(function(){
+  var API='https://script.google.com/macros/s/AKfycbx320mbIpaCyo0MbJgbiCKEmVWwiw-PpAHOm8BejR2EnYzmDrtiz2IM-sM2tLD8oDLT/exec';window.__API=API;
+  var id=(new URLSearchParams(location.search).get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
+  function boot(m){window.__MEETING=m;if(m&&m.title)document.title=m.title;var b=document.getElementById('boot');if(b)b.remove();
+    var s=document.createElement('script');s.textContent=document.getElementById('app').textContent;document.body.appendChild(s);}
+  if(!id){boot({__nf:1});return}
+  var tries=0;
+  (function load(){fetch(API+'?json=1&id='+id).then(function(r){return r.json()}).then(boot).catch(function(){
+    if(++tries<3)return setTimeout(load,1500);
+    var b=document.getElementById('boot');if(b)b.innerHTML='인터넷 연결을 확인하고<br>다시 열어 주세요.';});})();
+})();
+</script>
+</body>
+</html>
