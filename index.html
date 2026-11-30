@@ -154,7 +154,8 @@ textarea{resize:vertical}
 @media(prefers-reduced-motion:no-preference){.dep strong{transition:opacity .2s}}
 </style>
 </head>
-<body>
+<body class="solo">
+<p id="boot" style="text-align:center;padding:80px 20px;font-size:20px;color:#555;background:#fff;position:fixed;inset:0;z-index:99;margin:0">길 안내를 불러오는 중…</p>
 <div class="gate" id="gate" hidden><form id="gateForm"><h2>만드는 사람 확인</h2><p class="note">링크를 만들거나 고치려면 비밀번호가 필요합니다. 링크를 받으신 분은 받은 주소 그대로 열어 주세요.</p><input type="password" id="gatePin" autocomplete="current-password" aria-label="비밀번호"><label class="note"><input type="checkbox" id="gateKeep" checked> 이 기기에서 기억하기</label><button class="btn main" type="submit">확인</button><p class="note" id="gateMsg" aria-live="polite"></p></form></div>
 <header class="top">
   <h1>오시는 길 링크</h1>
@@ -223,7 +224,6 @@ textarea{resize:vertical}
   </aside>
 </main>
 
-<p id="boot" style="text-align:center;padding:60px 20px;font-size:20px;color:#666">길 안내를 불러오는 중…</p>
 <script type="text/plain" id="app">
 {
 const ICONS={
@@ -492,7 +492,7 @@ async function saveToSheet(){
     save();fillEditor();
     btn.textContent='저장하는 중…';
     const r=await call('saveMeeting',JSON.stringify(S),LINK.id||'',LINK.key||'',pin);
-    LINK={id:r.id,key:r.key,url:r.url};try{localStorage.setItem('osgil-link',JSON.stringify(LINK))}catch(e){}
+    LINK={id:r.id,key:r.key,url:r.url};try{localStorage.setItem('osgil-link',JSON.stringify(LINK));if(r.updated)localStorage.setItem('osgil-saved-at',String(r.updated))}catch(e){}
     $('#linkOut').innerHTML=`<button class="btn kakao" data-act="kshare">카카오톡으로 보내기</button><code id="linkTxt">${esc(r.url)}</code><button class="btn" data-act="copy">링크 복사</button><p class="note">내용을 고친 뒤 다시 저장하면 같은 링크의 내용이 바뀝니다. <button class="btn" data-act="newlink" style="min-height:36px;margin-left:6px">새 링크로 만들기</button></p>`;
   }catch(e){alertBox(e.message||'저장하지 못했어요.')}
   finally{btn.disabled=false;btn.textContent=LINK.id?'저장하고 링크 갱신':'공유 링크 만들기'}
@@ -611,12 +611,24 @@ document.querySelector('.tabs').addEventListener('click',e=>{
   $('#wrap').dataset.tab=b.dataset.tab;
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
 });
+async function syncFromServer(pin){
+  if(!LINK.id||!LINK.key)return;
+  let r;try{r=await call('loadMeeting',LINK.id,LINK.key,pin)}catch(e){return}
+  if(!r||!r.json)return;
+  let at=0;try{at=+localStorage.getItem('osgil-saved-at')||0}catch(e){}
+  if(r.url&&LINK.url!==r.url){LINK.url=r.url;try{localStorage.setItem('osgil-link',JSON.stringify(LINK))}catch(e){}}
+  if(!(r.updated>at))return;
+  try{S=clean(JSON.parse(r.json))}catch(e){return}
+  save();try{localStorage.setItem('osgil-saved-at',String(r.updated))}catch(e){}
+  fillEditor();renderView();
+  $('#linkNote').textContent='다른 기기에서 저장한 최신 내용을 불러왔어요.';
+}
 if(GAS){
   $('#linkNote').textContent='사진은 내 구글 드라이브에, 내용은 구글 시트에 저장됩니다.';if(LINK.id)$('#linkBtn').textContent='저장하고 링크 갱신';
   if(!solo){
     const gate=$('#gate');gate.hidden=false;
     let saved='';try{saved=localStorage.getItem('osgil-pin')||''}catch(e){}
-    const tryPin=async(p,keep)=>{const r=await call('verifyPin',p);if(r.ok){$('#pin').value=p;if(keep&&r.required){try{localStorage.setItem('osgil-pin',p)}catch(e){}}gate.hidden=true;return true}return r};
+    const tryPin=async(p,keep)=>{const r=await call('verifyPin',p);if(r.ok){$('#pin').value=p;if(keep&&r.required){try{localStorage.setItem('osgil-pin',p)}catch(e){}}gate.hidden=true;syncFromServer(p);return true}return r};
     tryPin(saved,false).then(r=>{if(r!==true)$('#gatePin').focus()}).catch(e=>{$('#gateMsg').textContent=e.message||'확인하지 못했어요.'});
     $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();$('#gateMsg').textContent='확인 중…';
       try{const r=await tryPin($('#gatePin').value,$('#gateKeep').checked);if(r!==true)$('#gateMsg').textContent=r.locked?'여러 번 틀려서 10분 동안 잠겼어요.':'비밀번호가 맞지 않아요.'}
@@ -632,14 +644,20 @@ if(!notFound)setInterval(()=>{if(!document.activeElement||!document.activeElemen
 <script>
 (function(){
   var API='https://script.google.com/macros/s/AKfycbx320mbIpaCyo0MbJgbiCKEmVWwiw-PpAHOm8BejR2EnYzmDrtiz2IM-sM2tLD8oDLT/exec';window.__API=API;
+  var box=document.getElementById('boot');
+  function fail(msg){if(box)box.innerHTML='길 안내를 불러오지 못했어요.<br>잠시 후 다시 열어 주세요.<br><small style="color:#999;font-size:12px">'+String(msg||'').replace(/[<>&]/g,'')+'</small>';}
+  window.addEventListener('error',function(e){var v=document.getElementById('view');if(v&&!v.innerText.trim())fail('E: '+(e.message||''));});
   var id=(new URLSearchParams(location.search).get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
-  function boot(m){window.__MEETING=m;if(m&&m.title)document.title=m.title;var b=document.getElementById('boot');if(b)b.remove();
-    var s=document.createElement('script');s.textContent=document.getElementById('app').textContent;document.body.appendChild(s);}
+  var done=false;
+  function boot(m){if(done)return;done=true;window.__MEETING=m;if(m&&m.title)document.title=m.title;
+    try{var s=document.createElement('script');s.textContent=document.getElementById('app').textContent;document.body.appendChild(s);}catch(e){fail('B: '+e.message);return}
+    if(box)box.remove();document.documentElement.classList.remove('booting');}
   if(!id){boot({__nf:1});return}
-  var tries=0;
-  (function load(){fetch(API+'?json=1&id='+id).then(function(r){return r.json()}).then(boot).catch(function(){
-    if(++tries<3)return setTimeout(load,1500);
-    var b=document.getElementById('boot');if(b)b.innerHTML='인터넷 연결을 확인하고<br>다시 열어 주세요.';});})();
+  function jsonp(){var cb='__osgil'+Date.now();window[cb]=function(m){boot(m)};
+    var t=document.createElement('script');t.src=API+'?json=1&id='+id+'&callback='+cb;t.onerror=function(){fail('J: network')};document.head.appendChild(t);
+    setTimeout(function(){if(!done)fail('J: timeout')},15000);}
+  var tm=setTimeout(function(){if(!done)jsonp()},7000);
+  fetch(API+'?json=1&id='+id).then(function(r){return r.json()}).then(function(m){clearTimeout(tm);boot(m)}).catch(function(){clearTimeout(tm);if(!done)jsonp()});
 })();
 </script>
 </body>
