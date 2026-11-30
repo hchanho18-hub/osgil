@@ -15,10 +15,11 @@
    PICTURE: 오른쪽 휴대폰 속 '받는 사람 화면'이 실시간으로 바뀌는 것 자체
    COLOUR/TYPE: 만든 사람이 고른 테마색 하나 + 흰 바탕, Noto Sans KR 굵게
    LAYOUT: 왼쪽 만들기 / 오른쪽 휴대폰 미리보기, 900px 아래는 탭 전환 */
-:root{color-scheme:light dark;--bg:light-dark(#f3f0ea,#141417);--panel:light-dark(#ffffff,#1f1f24);--ink:light-dark(#1b1b1b,#f2f2f2);--sub:light-dark(#5a5a5a,#b0b0b6);--line:light-dark(#e3ded5,#34343c);--soft:light-dark(#f7f5f1,#26262c);--c:#e2572b}
+:root{color-scheme:light;--bg:#f3f0ea;--panel:#ffffff;--ink:#1b1b1b;--sub:#5a5a5a;--line:#e3ded5;--soft:#f7f5f1;--c:#e2572b}
+html{background:#f3f0ea;color:#1b1b1b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--c);outline-offset:2px}
@@ -39,7 +40,7 @@ textarea{resize:vertical}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-bottom:14px}
 .icons button{aspect-ratio:1;border:2px solid var(--line);border-radius:14px;background:var(--soft);display:grid;place-items:center;padding:8px}
 .icons button svg{width:30px;height:30px}
-.icons button[aria-pressed=true]{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--panel))}
+.icons button[aria-pressed=true]{border-color:var(--c);color:var(--c);background:#fff4ee;background:color-mix(in srgb,var(--c) 10%,var(--panel))}
 .sw{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
@@ -95,23 +96,23 @@ textarea{resize:vertical}
 .when{margin:-14px 16px 0;position:relative;z-index:1;background:#fff;border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}
 .when .d{font-size:24px;font-weight:900;line-height:1.3}
 .when .pl{font-size:18px;color:#444;margin-top:4px}
-.when .cd{display:inline-block;margin-top:10px;font-size:15px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);padding:4px 10px;border-radius:99px}
+.when .cd{display:inline-block;margin-top:10px;font-size:15px;font-weight:700;color:var(--c);background:#fff4ee;background:color-mix(in srgb,var(--c) 10%,#fff);padding:4px 10px;border-radius:99px}
 .vs{padding:26px 18px 6px}
 .vs h2{margin:0 0 12px;font-size:22px;font-weight:900}
 .ob{display:grid;gap:8px}
 .ob button{min-height:60px;text-align:left;padding:10px 16px;border-radius:14px;border:2px solid #ddd;background:#fff;font-size:19px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#1b1b1b}
 .ob button span{font-size:15px;color:#666;font-weight:500;white-space:nowrap}
-.ob button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 8%,#fff)}
+.ob button[aria-pressed=true]{border-color:var(--c);background:#fff4ee;background:color-mix(in srgb,var(--c) 8%,#fff)}
 .cus{display:grid;gap:8px;margin-top:8px}
 .cus input,.cus select{min-height:52px;font-size:18px;border:2px solid #ddd;border-radius:12px;padding:8px 12px;background:#fff;color:#1b1b1b;width:100%}
 .vseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .vseg button{min-height:52px;border-radius:12px;border:2px solid #ddd;background:#fff;color:#1b1b1b;font-size:16px;font-weight:800;padding:4px}
-.vseg button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}
+.vseg button[aria-pressed=true]{border-color:var(--c);background:#fff4ee;background:color-mix(in srgb,var(--c) 10%,#fff)}
 .nf{padding:60px 24px;text-align:center;font-size:20px}
 .cus .find{min-height:56px;border-radius:12px;border:0;background:var(--c);color:#fff;font-size:18px;font-weight:800}
 .vnote{margin:0;font-size:15px;color:#666}
 .rt{margin-top:4px}
-.rt li{border-color:color-mix(in srgb,var(--c) 25%,#eee)}
+.rt li{border-color:#f1d2c6;border-color:color-mix(in srgb,var(--c) 25%,#eee)}
 .vs h2.sub{margin-top:24px}
 .demo{display:inline-block;font-size:14px;font-weight:700;background:#fff3bf;color:#7a5b00;padding:2px 8px;border-radius:6px;margin-bottom:8px}
 .dep{margin-top:14px;border-radius:18px;background:#1b1b1b;color:#fff;padding:20px}
@@ -155,7 +156,7 @@ textarea{resize:vertical}
 </style>
 </head>
 <body class="solo">
-<p id="boot" style="text-align:center;padding:80px 20px;font-size:20px;color:#555;background:#fff;position:fixed;inset:0;z-index:99;margin:0">길 안내를 불러오는 중…</p>
+<p id="boot" style="text-align:center;padding:80px 20px;font-size:20px;color:#555;background:#fff;position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;margin:0">길 안내를 불러오는 중…</p>
 <div class="gate" id="gate" hidden><form id="gateForm"><h2>만드는 사람 확인</h2><p class="note">링크를 만들거나 고치려면 비밀번호가 필요합니다. 링크를 받으신 분은 받은 주소 그대로 열어 주세요.</p><input type="password" id="gatePin" autocomplete="current-password" aria-label="비밀번호"><label class="note"><input type="checkbox" id="gateKeep" checked> 이 기기에서 기억하기</label><button class="btn main" type="submit">확인</button><p class="note" id="gateMsg" aria-live="polite"></p></form></div>
 <header class="top">
   <h1>오시는 길 링크</h1>
@@ -240,7 +241,7 @@ const ICONS={
 const ICON_NAMES={home:'집',meal:'식사',cake:'생일',coffee:'카페',beer:'술자리',flower:'경조사',heart:'기념일',people:'모임',pin:'장소'};
 const COLORS=['#e2572b','#d6336c','#2f6fd6','#1f8a5b','#b5651d','#3a3a3a'];
 const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=k=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||ICONS.pin}</svg>`;
 const p2=n=>String(n).padStart(2,'0');
 const toLocal=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
@@ -493,7 +494,7 @@ $('#ed').addEventListener('click',e=>{
   if(a==='link')return makeLink();
   if(a==='kshare')return kakaoShare();
   if(a==='newlink'){LINK={id:'',key:''};try{localStorage.removeItem('osgil-link')}catch(e){}$('#linkOut').innerHTML='';$('#linkBtn').textContent='공유 링크 만들기';return}
-  if(a==='copy'){const v=$('#linkTxt').textContent;navigator.clipboard?.writeText(v).then(()=>b.textContent='복사했어요',()=>b.textContent='길게 눌러 복사해 주세요');return}
+  if(a==='copy'){const v=$('#linkTxt').textContent;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>b.textContent='복사했어요',()=>b.textContent='길게 눌러 복사해 주세요');return}
   if(V.o>=S.origins.length)V.o=0;
   renderLists();changed();
 });
@@ -607,7 +608,7 @@ $('#view').addEventListener('click',e=>{
     fetchRoute(V.ca,V.ck).then(d=>{V.cr={n:V.ca,m:d.total||V.cm,r:toSteps(d),demo:!!d.demo};V.st=d.match?'출발 위치를 '+placeLbl(d.match.a)+'(으)로 찾았어요. 다른 곳이면 더 자세히 적어 주세요.':''}).catch(e=>{V.cr=null;V.st=e.message||'길을 찾지 못했어요.'}).finally(renderView);
     return;
   }
-  if(b.dataset.v==='taxi'){$('#tx').classList.add('on');$('#tx').closest('.phone')?.scrollTo(0,0);window.scrollTo(0,0)}
+  if(b.dataset.v==='taxi'){$('#tx').classList.add('on');(function(ph){if(ph&&ph.scrollTo)ph.scrollTo(0,0)})($('#tx').closest('.phone'));window.scrollTo(0,0)}
   if(b.dataset.v==='txclose')$('#tx').classList.remove('on');
   if(b.dataset.v==='ics')ics();
 });
@@ -663,8 +664,9 @@ if(!notFound)setInterval(()=>{if(!document.activeElement||!document.activeElemen
 (function(){
   var API='https://script.google.com/macros/s/AKfycbx320mbIpaCyo0MbJgbiCKEmVWwiw-PpAHOm8BejR2EnYzmDrtiz2IM-sM2tLD8oDLT/exec';window.__API=API;
   var box=document.getElementById('boot');
-  function fail(msg){if(box)box.innerHTML='길 안내를 불러오지 못했어요.<br>잠시 후 다시 열어 주세요.<br><small style="color:#999;font-size:12px">'+String(msg||'').replace(/[<>&]/g,'')+'</small>';}
-  window.addEventListener('error',function(e){var v=document.getElementById('view');if(v&&!v.innerText.trim())fail('E: '+(e.message||''));});
+  function fail(msg){var b=document.getElementById('boot');if(!b){b=document.createElement('p');b.id='boot';b.style.cssText='text-align:center;padding:80px 20px;font-size:20px;color:#555;background:#fff;position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;margin:0';document.body.appendChild(b)}
+    b.innerHTML='길 안내를 불러오지 못했어요.<br>잠시 후 다시 열어 주세요.<br><small style="color:#999;font-size:12px">'+String(msg||'').replace(/[<>&]/g,'')+'</small>';}
+  window.addEventListener('error',function(e){var v=document.getElementById('view');if(!v||!v.innerText.trim())fail('E: '+(e.message||'')+' @'+(e.lineno||''));});
   var id=(new URLSearchParams(location.search).get('id')||'').replace(/[^a-zA-Z0-9]/g,'');
   var done=false;
   function boot(m){if(done)return;done=true;window.__MEETING=m;if(m&&m.title)document.title=m.title;
