@@ -152,6 +152,9 @@ textarea{resize:vertical}
 .solo .pv{position:static}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.wrap[data-tab=ed] .pv,.wrap[data-tab=pv] .ed{display:none}.pv{position:static}.phone{height:auto;max-width:430px;margin:0 auto;overflow:visible}}
 @media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 96px 44px}.phone{border-width:6px;border-radius:28px}}
+/* 받는 사람 화면(solo)은 좁은 화면에서도 항상 보이게 */
+.solo .wrap[data-tab] .pv{display:block}
+.solo .wrap[data-tab] .ed{display:none}
 @media(prefers-reduced-motion:no-preference){.dep strong{transition:opacity .2s}}
 </style>
 </head>
@@ -289,7 +292,7 @@ if(notFound)S=clean({});
 let LINK={id:'',key:''};
 try{LINK=JSON.parse(localStorage.getItem('osgil-link'))||LINK}catch(e){}
 if(!S){ try{const raw=localStorage.getItem('osgil');S=raw?clean(JSON.parse(raw)):clean(SAMPLE)}catch(e){S=clean(SAMPLE)} }
-if(solo)document.body.classList.add('solo');
+if(solo){document.body.classList.add('solo');const w=document.getElementById('wrap');if(w)w.dataset.tab='pv'}
 const V={o:0,ca:'',ck:'0',cm:40,cr:null,st:''};
 /* 경로 서버 주소. Vercel 등에 api/route.js와 함께 올리면 동작합니다. 응답이 없으면 예시 데이터로 대신합니다. */
 const ROUTE_API='/api/route';
